@@ -67,7 +67,12 @@ env:
 jobs:
   core:
     name: ${{inputs.WRT_SOURCE}}
-    runs-on: ubuntu-latest
+    # ubuntu-latest 已于 2026 漂移到 ubuntu-26.04，而
+    # build-scripts.immortalwrt.org/init_build_environment.sh 的 case 只支持到
+    # noble(24.04)，26.04 会报 "Unsupported OS" 直接 exit 1
+    # （12/11 PWRT-ALL #14 实锤：三个编译 job 全挂在 Initialization Environment）。
+    # 钉死到受支持的 24.04，避免 runner 镜像再次漂移。
+    runs-on: ubuntu-24.04
     outputs:
       cache_prefix: ${{steps.initialize-values.outputs.cache_prefix}}
       cache_key: ${{steps.clone-code.outputs.cache_key}}

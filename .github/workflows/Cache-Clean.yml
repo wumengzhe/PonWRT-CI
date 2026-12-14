@@ -23,4 +23,10 @@ jobs:
         uses: actions/checkout@main
 
       - name: Cache Clean
-        run: gh cache delete --all
+        run: |
+          # gh cache delete --all 在「没有缓存可删」时返回 exit code 1，
+          # 属正常空集，不应让定时清理任务报红（12/14 run#9 实锤）。
+          # 清理是 best-effort：非零只告警，不阻断后续流程。
+          if ! gh cache delete --all; then
+            echo "::warning::gh cache delete --all 返回非零（通常是无缓存可删），已忽略"
+          fi
