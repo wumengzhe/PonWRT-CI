@@ -61,5 +61,36 @@ fix_an7581_evb_packages() {
 	fi
 }
 
+# 2026-12-20 immortalwrt/packages (commit 3a9f8b5d) 删除 lang/rust 与 rust/host，
+# Rust 构建助手与工具链迁入 OpenWrt 主树（include/rust-package.mk、tools/rust）。
+# pbs05/openwrt-pon-userspace 的 airoha-ponctl / airoha-pon-daemons 仍硬引用
+# $(TOPDIR)/feeds/packages/lang/rust/rust-package.mk，导致 PWRT-ALL 三个编译 job
+# 全挂在 Compile Firmware：
+#   Makefile:16: feeds/packages/lang/rust/rust-package.mk: No such file or directory
+# 处理：迁移到 $(INCLUDE_DIR)/rust-package.mk，由 GENERAL.txt 的
+# CONFIG_RUST_TOOLCHAIN_PREBUILT=y 提供预编译工具链。新版 rust-package.mk 强制
+# --offline 且要求 vendor tarball，而这两个包只拷 Cargo.toml/lock/src，无 vendor，
+# 故在 BuildPackage 之前从固化的 Build/Compile 中移除 --offline，允许 cargo 在线拉 crate。
+# 幂等；上游日后迁移后可删除本函数。
+fix_pon_rust_packages() {
+	local MK
+	for MK in ./feeds/pon_userspace/airoha-pon-daemons/Makefile \
+	          ./feeds/pon_userspace/airoha-ponctl/Makefile; do
+		[ -f "$MK" ] || continue
+
+		if grep -q 'feeds/packages/lang/rust/rust-package.mk' "$MK"; then
+			sed -i \
+				-e 's|^include \$(TOPDIR)/feeds/packages/lang/rust/rust-package.mk$|include $(INCLUDE_DIR)/rust-package.mk\n_PON_CARGO_COMPILE := $(Build/Compile)\nBuild/Compile = $(subst --offline,,$(_PON_CARGO_COMPILE))|' \
+				-e 's/^PKG_BUILD_DEPENDS:=rust\/host$/PKG_BUILD_DEPENDS:=/' \
+				-e 's/\$(RUST_ARCH_DEPENDS)/$(RUST_PKG_DEPENDS)/g' \
+				"$MK"
+			echo "FeedFixes: $MK 迁移至 include/rust-package.mk（移除 --offline，允许在线 cargo）"
+		else
+			echo "FeedFixes: $MK 已迁移（幂等）"
+		fi
+	done
+}
+
 fix_miniupnpd
 fix_an7581_evb_packages
+fix_pon_rust_packages

@@ -260,3 +260,6 @@ CONFIG_KERNEL_CGROUP_DEVICE=y
 CONFIG_KERNEL_CGROUP_FREEZER=y
 CONFIG_KERNEL_DEVMEM=y
 CONFIG_KERNEL_NET_CLS_CGROUP=y
+# Rust 工具链（2026-12-20）：immortalwrt/packages 已删除 lang/rust 与 rust/host，
+# 改用 OpenWrt 主树自带的预编译 Rust 工具链（供 airoha-ponctl / airoha-pon-daemons 编译）
+CONFIG_RUST_TOOLCHAIN_PREBUILT=y
