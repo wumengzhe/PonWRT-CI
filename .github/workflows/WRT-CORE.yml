@@ -202,8 +202,9 @@ jobs:
           make defconfig -j$(nproc) && make clean -j$(nproc)
 
           # 早退护栏：PON 的 Rust 包依赖主树工具链，缺配置会在 1.5h 编译后报 cargo 不存在
+          grep -E '^CONFIG_(EXPERIMENTAL|RUST_TOOLCHAIN|USE_RUST)' .config || true
           grep -q '^CONFIG_USE_RUST_TOOLCHAIN=y$' .config || {
-            echo "::error::Rust 工具链未启用（CONFIG_USE_RUST_TOOLCHAIN != y）；请检查 Config/GENERAL.txt 的 CONFIG_RUST_TOOLCHAINOPTS 与 CONFIG_RUST_TOOLCHAIN_PREBUILT"
+            echo "::error::Rust 工具链未启用（CONFIG_USE_RUST_TOOLCHAIN != y）；请检查 Config/GENERAL.txt 的 CONFIG_EXPERIMENTAL 与 CONFIG_RUST_TOOLCHAIN_PREBUILT"
             exit 1
           }
 

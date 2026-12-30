@@ -262,9 +262,11 @@ CONFIG_KERNEL_DEVMEM=y
 CONFIG_KERNEL_NET_CLS_CGROUP=y
 # Rust 工具链（2026-12-20）：immortalwrt/packages 已删除 lang/rust 与 rust/host，
 # 改用 OpenWrt 主树自带的预编译 Rust 工具链（供 airoha-ponctl / airoha-pon-daemons 编译）
-# run#17 (52493554975) 教训：choice "Rust toolchain" 的 prompt 受 if RUST_TOOLCHAINOPTS 门控，
-# 只写 PREBUILT 会让 make defconfig 在 choice 不可见时强制回落到 RUST_TOOLCHAIN_NONE，
-# tools/rust 不安装，airoha-pon-daemons 报 host/bin/cargo: No such file or directory。
-# 必须先打开 RUST_TOOLCHAINOPTS，再选 PREBUILT（select USE_RUST_PREBUILT → USE_RUST_TOOLCHAIN → tools/rust）。
-CONFIG_RUST_TOOLCHAINOPTS=y
+# run#17/#18 教训：toolchain/Config.in:488 的 USE_RUST_PREBUILT 默认值是
+# 'y if EXPERIMENTAL && !RUST_TOOLCHAINOPTS && !TARGET_mpc85xx'；
+# choice "Rust toolchain" 受 'if RUST_TOOLCHAINOPTS' 门控，单写 PREBUILT 会被
+# make defconfig 静默回落 RUST_TOOLCHAIN_NONE；而写 RUST_TOOLCHAINOPTS=y 又恰好
+# 用 !RUST_TOOLCHAINOPTS 挡住 USE_RUST_PREBUILT 的 default，两头落空。
+# 正解：打开 EXPERIMENTAL（USE_RUST_PREBUILT=y → USE_RUST_TOOLCHAIN=y → 安装 tools/rust）。
+CONFIG_EXPERIMENTAL=y
 CONFIG_RUST_TOOLCHAIN_PREBUILT=y
